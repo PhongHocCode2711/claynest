@@ -1,0 +1,11 @@
+# Ignore local OS files and developer settings.
+.DS_Store
+Thumbs.db
+.env
+.env.*
+.vscode/
+.idea/
+node_modules/
+coverage/
+__pycache__/
+*.log

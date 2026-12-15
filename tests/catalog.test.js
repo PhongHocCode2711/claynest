@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { quote, freeThreshold, restoreCart, selectPieces, pieces } from '../catalog.js';
+
+test('Vietnamese search ignores tone marks and translates đ', () => {
+  assert.deepEqual(selectPieces({ query: '  DIA song ' }).map(p => p.id), ['song']);
+  assert.equal(selectPieces({ query: 'men xanh reu' })[0].id, 'reu');
+});
+
+test('type and saved filters intersect and sorting leaves curated order intact', () => {
+  const saved = new Set(['dem', 'reu', 'tram']);
+  const before = pieces.map(p => p.id);
+  const result = selectPieces({ type: 'Cốc & tách', saved, sort: 'high', query: '' });
+  assert.deepEqual(result.map(p => p.id), ['dem', 'reu']);
+  assert.deepEqual(pieces.map(p => p.id), before);
+});
+
+test('cart hydration drops stale IDs, clamps stock and ignores invalid counts', () => {
+  assert.deepEqual(restoreCart({ missing: 1, reu: 100, tram: -3, sen: 1.5, dem: '1' }), { reu: 8 });
+  assert.deepEqual(restoreCart(null), {});
+});
+
+test('shipping is free from the threshold including the exact boundary', () => {
+  const cart = { dem: 1, song: 1, 'phu-sa': 2 };
+  assert.equal(quote(cart).subtotal, freeThreshold);
+  assert.equal(quote(cart).total, freeThreshold);
+  assert.equal(quote(cart, 'express').total, freeThreshold + 55000);
+  assert.equal(quote(cart).count, 4);
+});
+
+test('a small order includes shipping, a pickup or empty order does not', () => {
+  assert.equal(quote({ reu: 2 }).total, 400000);
+  assert.equal(quote({ reu: 2 }, 'pickup').total, 370000);
+  assert.equal(quote({}, 'express').total, 0);
+});

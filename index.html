@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcfaf6">
+  <meta name="description" content="Tìm những chiếc cốc, ấm trà và bình gốm hợp với góc nhà bạn trong bộ sưu tập của Nếp.">
+  <title>Nếp — Gốm thủ công</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="assets/fonts/manrope.css">
+  <link rel="stylesheet" href="assets/fonts/lora.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="store.js"></script>
+</head>
+<body>
+  <a class="skip" href="#collection">Đến sản phẩm</a>
+  <header class="site-header">
+    <div class="wrap bar">
+      <a class="brand" href="./" aria-label="Nếp, trang chủ"><img src="assets/mark.svg" alt="" width="44" height="44">Nếp</a>
+      <nav aria-label="Điều hướng chính">
+        <a href="#collection">Bộ sưu tập</a>
+        <button data-action="about">Về Nếp</button>
+        <button data-action="orders">Đơn hàng</button>
+      </nav>
+      <div class="tools">
+        <button class="icon-button" data-action="search" aria-label="Tìm kiếm" data-icon="search"></button>
+        <button class="icon-button" data-action="saved" aria-pressed="false" aria-label="Chỉ hiện món yêu thích" data-icon="heart"></button>
+        <button class="bag" data-action="cart"><span data-icon="bag"></span><span class="bag-label">Giỏ hàng</span><span id="count">0</span></button>
+        <button class="icon-button menu" data-action="menu" data-icon="menu" aria-label="Mở trình đơn"></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="headline">
+      <picture>
+        <source media="(max-width: 680px)" srcset="assets/morning-small.webp">
+        <img src="assets/morning.webp" alt="" fetchpriority="high" width="2172" height="724">
+      </picture>
+      <div class="intro">
+        <p class="overline">Gốm thủ công Việt</p>
+        <h1 id="headline">Chạm đất,<br><em>chạm bình yên.</em></h1>
+        <a class="primary" href="#collection">Khám phá bộ sưu tập <span data-icon="arrow"></span></a>
+      </div>
+    </section>
+    <section id="collection" aria-labelledby="collection-title">
+      <div class="collection-heading">
+        <h2 id="collection-title">Bộ sưu tập</h2>
+        <label class="sort"><span data-icon="sort"></span>
+          <select id="sort" aria-label="Sắp xếp sản phẩm">
+            <option value="curated">Nếp chọn</option>
+            <option value="low">Giá tăng dần</option>
+            <option value="high">Giá giảm dần</option>
+          </select>
+          <span data-icon="down"></span>
+        </label>
+      </div>
+      <div id="search-box" class="search-box" hidden>
+        <span data-icon="search"></span>
+        <input type="search" id="query" autocomplete="off" maxlength="60" placeholder="Tìm tên sản phẩm, màu men…" aria-label="Tìm sản phẩm">
+        <button class="icon-button" data-action="clear-search" data-icon="close" aria-label="Đóng tìm kiếm"></button>
+      </div>
+      <div id="filters" class="filters" role="group" aria-label="Loại sản phẩm"></div>
+      <p id="results-count" class="sr-only" role="status"></p>
+      <div class="catalog" id="products"></div>
+    </section>
+    <noscript>Hãy bật JavaScript để xem bộ sưu tập và giỏ hàng.</noscript>
+  </main>
+  <footer class="wrap">
+    <span>Nếp · Gốm thủ công</span>
+    <button data-action="orders">Xem đơn hàng</button>
+    <button data-action="about">Về cửa hàng mẫu</button>
+  </footer>
+  <dialog id="panel" aria-labelledby="panel-title"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>

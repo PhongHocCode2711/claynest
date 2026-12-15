@@ -1,0 +1,44 @@
+# Nếp · Vietnamese ceramics storefront
+
+A mobile-friendly shop for a fictional ceramic studio. Browse nine pieces, compare glazes and prices, and try the complete ordering flow in Vietnamese.
+
+[Mobile preview](mobile.webp) · [Catalog and pricing logic](catalog.js) · [Tests](tests/catalog.test.js)
+
+![Nếp homepage with a sunlit collection of Vietnamese pottery](preview.webp)
+
+## Try an order
+
+1. Search for `dia song` to find **Đĩa Sóng** without entering Vietnamese diacritics. Tap the heart to save it.
+2. Add two **Bình Nắng** vases. Standard shipping becomes free at 750,000 VND.
+3. Try express delivery or store pickup. The order total updates as you switch.
+4. Use fictional contact details and confirm the demo order. Reload the page, then open **Đơn hàng** to find the receipt.
+
+## How it works
+
+- [catalog.js](catalog.js) defines the catalog, text normalization, stock caps and delivery rules. All prices are integer VND. The cart and checkout call the same pricing function.
+- [store.js](store.js) connects the catalog to the DOM and manages native dialogs, filters, favorites and checkout. The cart is checked against the catalog when restored.
+- Local storage retains saved products, quantities and up to 20 demo orders. Contact fields stay out of the saved order. Clearing site data removes the history.
+
+This is a front-end demo with a fixed catalog. It has no payment gateway, inventory server or real order fulfillment.
+
+## Run locally
+
+From this directory, serve the files over HTTP with Python 3.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [localhost:8000](http://localhost:8000). The browser loads native JavaScript modules, local fonts and WebP images directly. There is no build step.
+
+Run the tests with Node.js 20 or later.
+
+```sh
+node --test
+```
+
+The suite covers accent-insensitive search, combined filters, invalid stored quantities, the free shipping boundary and delivery pricing.
+
+## Assets
+
+Product and banner images are AI-generated illustrations of the fictional catalog. The bundled typefaces are [Lora](assets/fonts/lora-LICENSE.txt) and [Manrope](assets/fonts/manrope-LICENSE.txt), both distributed under the SIL Open Font License.
