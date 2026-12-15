@@ -2,7 +2,7 @@
 
 A mobile-friendly shop for a fictional ceramic studio. Browse nine pieces, compare glazes and prices, and try the complete ordering flow in Vietnamese.
 
-[Mobile preview](mobile.webp) · [Catalog and pricing logic](catalog.js) · [Tests](tests/catalog.test.js)
+[Open the shop](https://phonghoccode2711.github.io/nep-ceramics/) · [Mobile preview](mobile.webp) · [Catalog and pricing logic](catalog.js) · [Tests](tests/catalog.test.js)
 
 ![Nếp homepage with a sunlit collection of Vietnamese pottery](preview.webp)
 
