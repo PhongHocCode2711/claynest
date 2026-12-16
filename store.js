@@ -1,4 +1,4 @@
-import { byId, pieces, selectPieces, quote, freeThreshold, restoreCart, deliveryFees } from './catalog.js';
+import { byId, pieces, selectPieces, quote, freeThreshold, readSnapshot } from './catalog.js';
 
 const $ = selector => document.querySelector(selector);
 const panel = $('#panel');
@@ -21,19 +21,15 @@ const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${pat
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
 
 const storageKey = 'nep.store.v1';
-function loadStore() {
-  try { return JSON.parse(localStorage.getItem(storageKey)) || {}; }
-  catch { return {}; }
+function readStorage() {
+  try { return localStorage.getItem(storageKey); }
+  catch { return undefined; }
 }
 
-const data = loadStore();
-const saved = new Set(pieces.filter(p => Array.isArray(data.saved) && data.saved.includes(p.id)).map(p => p.id));
-let cart = restoreCart(data.cart);
-const orders = Array.isArray(data.orders) ? data.orders.filter(order =>
-  Number.isSafeInteger(order?.id) && order.id > 0 && order.id < 8640000000000000 &&
-  typeof order.method === 'string' && Object.hasOwn(deliveryFees, order.method) &&
-  quote(order.cart).count
-).slice(0, 20) : [];
+let lastRead = readStorage();
+const initial = readSnapshot(lastRead);
+const saved = new Set(initial.saved);
+let { cart, orders } = initial;
 const filters = { type: '', sort: 'curated', query: '', saved: null };
 let selection;
 let quantity;
@@ -50,13 +46,57 @@ function notify(message) {
 function save() {
   $('#count').textContent = quote(cart).count;
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ cart, orders, saved: [...saved] }));
+    const raw = JSON.stringify({ cart, orders, saved: [...saved] });
+    localStorage.setItem(storageKey, raw);
+    lastRead = raw;
     return true;
   } catch {
     notify('Trình duyệt chỉ giữ thay đổi trong lần mở này.');
     return false;
   }
 }
+
+// Re-read the latest value in case an older storage notification is still queued.
+function syncStore() {
+  const raw = readStorage();
+  if (raw === undefined || raw === lastRead) return false;
+  lastRead = raw;
+  const next = readSnapshot(raw);
+  const cartChanged = JSON.stringify(cart) !== JSON.stringify(next.cart);
+  const historyChanged = JSON.stringify(orders) !== JSON.stringify(next.orders);
+  cart = next.cart;
+  orders = next.orders;
+  if (saved.size !== next.saved.length || next.saved.some(id => !saved.has(id))) {
+    saved.clear();
+    next.saved.forEach(id => saved.add(id));
+    renderCatalog();
+  }
+  $('#count').textContent = quote(cart).count;
+  if (!panel.open) return false;
+  if (cartChanged && $('#checkout')) showCart(true);
+  else if (cartChanged && panel.dataset.view === 'cart') showCart();
+  if (cartChanged && $('#buy')) updateDetail();
+  if (historyChanged && panel.dataset.view === 'orders') showOrders();
+  return cartChanged;
+}
+
+function changeStore(change) {
+  const apply = () => change(syncStore());
+  // Keep reading, changing and saving under one lock across tabs on supported browsers.
+  if (navigator.locks) {
+    navigator.locks.request(storageKey, apply).catch(error => {
+      console.error('Could not update the store', error);
+      notify('Chưa cập nhật được giỏ hàng. Bạn hãy thử lại.');
+    });
+  } else {
+    apply();
+  }
+}
+
+window.addEventListener('storage', event => {
+  if (event.key === storageKey || event.key === null) syncStore();
+});
+window.addEventListener('pageshow', syncStore);
 
 const types = ['', ...new Set(pieces.map(piece => piece.type))];
 $('#filters').innerHTML = types.map(type =>
@@ -88,7 +128,8 @@ function renderCatalog() {
     </div>`;
 }
 
-function show(title, content, style = '') {
+function show(title, content, style = '', view = '') {
+  panel.dataset.view = view;
   panel.className = style;
   panel.innerHTML = `<div class="panel-head"><h2 id="panel-title" tabindex="-1">${title}</h2>
     <button class="icon-button" data-action="close" aria-label="Đóng">${icon('close')}</button></div>
@@ -110,6 +151,7 @@ function stepper(id, count, max) {
 
 function updateDetail() {
   const available = selection.limit - (cart[selection.id] || 0);
+  quantity = Math.max(1, Math.min(quantity, available));
   $('#buy').innerHTML = available ? `${stepper('', quantity, available)}
     <button class="primary" data-action="buy">Thêm vào giỏ · ${money(selection.price * quantity)}</button>` :
     '<button data-action="cart" class="primary">Đã đủ số lượng · Xem giỏ</button>';
@@ -144,15 +186,16 @@ function summary({ subtotal, fee, total }) {
     <div class="row total"><strong>Tổng cộng</strong><strong>${money(total)}</strong></div>`;
 }
 
-function showCart() {
+function showCart(changedInAnotherTab = false) {
   const bill = quote(cart);
+  const title = changedInAnotherTab ? 'Giỏ hàng đã đổi ở tab khác' : (bill.count ? `Giỏ hàng (${bill.count})` : 'Giỏ hàng');
   if (!bill.count) {
-    show('Giỏ hàng', `<div class="empty">${icon('bag')}<p>Giỏ hàng của bạn đang trống.</p>
-      <button class="primary" data-action="browse">Chọn đồ gốm</button></div>`, 'drawer');
+    show(title, `<div class="empty">${icon('bag')}<p>Giỏ hàng của bạn đang trống.</p>
+      <button class="primary" data-action="browse">Chọn đồ gốm</button></div>`, 'drawer', 'cart');
     return;
   }
   const left = freeThreshold - bill.subtotal;
-  show(`Giỏ hàng (${bill.count})`, `
+  show(title, `
     <p class="notice">${left > 0 ? `Thêm ${money(left)} để được miễn phí giao tiêu chuẩn.` : 'Đơn này được miễn phí giao tiêu chuẩn.'}</p>
     ${bill.lines.map(p => `<div class="cart-line">
       <img src="assets/${p.id}.webp" alt="">
@@ -161,7 +204,7 @@ function showCart() {
       <strong>${money(p.price * p.count)}</strong></div>
     </div>`).join('')}
     <section class="summary">${summary(bill)}</section>
-    <button class="primary wide" data-action="checkout">Tiến hành đặt hàng ${icon('arrow')}</button>`, 'drawer');
+    <button class="primary wide" data-action="checkout">Tiến hành đặt hàng ${icon('arrow')}</button>`, 'drawer', 'cart');
 }
 
 function checkout() {
@@ -189,17 +232,20 @@ panel.addEventListener('change', ({ target }) => {
 
 panel.addEventListener('submit', event => {
   event.preventDefault();
-  if (!quote(cart).count) return;
-  // Keep the receipt only. Never persist the form's contact fields.
-  const order = { id: Date.now(), method: event.target.elements.method.value, cart };
-  orders.unshift(order);
-  orders.splice(20);
-  cart = {};
-  const persisted = save();
-  show('Đã tạo đơn thử', `<div class="empty success">${icon('check')}
-    <p>Đơn NEP-${order.id} · ${money(quote(order.cart, order.method).total)}</p>
-    <p>${persisted ? 'Bạn có thể xem lại đơn trên trình duyệt này.' : 'Đơn chỉ hiển thị trong lần mở này.'} Không có giao dịch thật.</p>
-    <button class="primary" data-action="orders">Xem đơn hàng</button></div>`);
+  const form = event.target;
+  changeStore(cartChanged => {
+    if (cartChanged || !form.isConnected || !panel.open || !quote(cart).count) return;
+    // Keep the receipt only. Contact fields stay in the form.
+    const order = { id: Date.now(), method: form.elements.method.value, cart };
+    orders.unshift(order);
+    orders.splice(20);
+    cart = {};
+    const persisted = save();
+    show('Đã tạo đơn thử', `<div class="empty success">${icon('check')}
+      <p>Đơn NEP-${order.id} · ${money(quote(order.cart, order.method).total)}</p>
+      <p>${persisted ? 'Bạn có thể xem lại đơn trên trình duyệt này.' : 'Đơn chỉ hiển thị trong lần mở này.'} Không có giao dịch thật.</p>
+      <button class="primary" data-action="orders">Xem đơn hàng</button></div>`);
+  });
 });
 
 function showOrders() {
@@ -211,7 +257,7 @@ function showOrders() {
         ${bill.lines.map(p => `<p class="row"><span>${p.name} × ${p.count}</span>${money(p.price * p.count)}</p>`).join('')}
         <p class="row">Phí vận chuyển <span>${money(bill.fee)}</span></p>
         <p class="row total">Tổng cộng <strong>${money(bill.total)}</strong></p></article>`;
-    }).join('') : '<div class="empty"><p>Chưa có đơn hàng nào.</p><button class="primary" data-action="browse">Xem bộ sưu tập</button></div>', 'drawer');
+    }).join('') : '<div class="empty"><p>Chưa có đơn hàng nào.</p><button class="primary" data-action="browse">Xem bộ sưu tập</button></div>', 'drawer', 'orders');
 }
 
 function closeSearch() {
@@ -234,9 +280,7 @@ function restoreFocus(button) {
   if (next && !next.disabled) next.focus({ preventScroll: true });
 }
 
-document.addEventListener('click', event => {
-  const button = event.target.closest('[data-action]');
-  if (!button) return;
+function handleAction(button) {
   const { action, id, type, step } = button.dataset;
   switch (action) {
     case 'close': panel.close(); break;
@@ -286,6 +330,23 @@ document.addEventListener('click', event => {
     }
     case 'checkout': checkout(); break;
     case 'orders': showOrders(); break;
+  }
+}
+
+const writes = new Set(['add', 'buy', 'heart', 'update', 'remove']);
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  const action = button.dataset.action;
+  if (writes.has(action)) {
+    const insidePanel = panel.contains(button);
+    changeStore(() => {
+      if (insidePanel && (!panel.open || !button.isConnected)) return;
+      handleAction(button);
+    });
+  } else {
+    syncStore();
+    if (button.isConnected) handleAction(button);
   }
 });
 
