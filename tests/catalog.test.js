@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quote, freeThreshold, restoreCart, selectPieces, pieces } from '../catalog.js';
+import { quote, freeThreshold, restoreCart, selectPieces, pieces, readSnapshot } from '../catalog.js';
 
 test('Vietnamese search ignores tone marks and translates đ', () => {
   assert.deepEqual(selectPieces({ query: '  DIA song ' }).map(p => p.id), ['song']);
@@ -32,4 +32,19 @@ test('a small order includes shipping, a pickup or empty order does not', () => 
   assert.equal(quote({ reu: 2 }).total, 400000);
   assert.equal(quote({ reu: 2 }, 'pickup').total, 370000);
   assert.equal(quote({}, 'express').total, 0);
+});
+
+test('a new tab restores only valid products, favorites and order fields', () => {
+  const order = { id: 123, method: 'pickup', cart: { reu: 1 } };
+  const raw = JSON.stringify({
+    cart: { reu: 4, missing: 1 }, saved: ['nang', 'nang', 'missing'],
+    orders: [{ ...order, address: 'ignored' }, { ...order, method: 'bogus' }, null]
+  });
+  assert.deepEqual(readSnapshot(raw), { cart: { reu: 4 }, saved: ['nang'], orders: [order] });
+});
+
+test('clearing storage or sending malformed JSON leaves a usable empty shop', () => {
+  for (const raw of [null, '{', 'false', '[]']) {
+    assert.deepEqual(readSnapshot(raw), { cart: {}, saved: [], orders: [] });
+  }
 });

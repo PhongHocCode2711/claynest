@@ -18,6 +18,7 @@ A mobile-friendly shop for a fictional ceramic studio. Browse nine pieces, compa
 - [catalog.js](catalog.js) defines the catalog, text normalization, stock caps and delivery rules. All prices are integer VND. The cart and checkout call the same pricing function.
 - [store.js](store.js) connects the catalog to the DOM and manages native dialogs, filters, favorites and checkout. The cart is checked against the catalog when restored.
 - Local storage retains saved products, quantities and up to 20 demo orders. Contact fields stay out of the saved order. Clearing site data removes the history.
+- Tabs in the same browser profile share the cart, favorites and order history. If the cart changes during checkout, the store shows the updated cart for review. Browsers with Web Locks also serialize simultaneous edits and confirmations.
 
 This is a front-end demo with a fixed catalog. It has no payment gateway, inventory server or real order fulfillment.
 
@@ -38,6 +39,8 @@ node --test
 ```
 
 The suite covers accent-insensitive search, combined filters, invalid stored quantities, the free shipping boundary and delivery pricing.
+
+To check tab synchronization, open the shop twice in the same browser profile. Add a **Cốc Rêu** in the first tab, then save a **Bình Nắng** in the second. Both tabs should show one item in the cart and the saved vase. Start checkout in the first tab and change the cart in the second. The first tab should return to the updated cart before you can confirm the order.
 
 ## Assets
 

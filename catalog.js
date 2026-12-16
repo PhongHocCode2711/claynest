@@ -77,6 +77,23 @@ export function restoreCart(data) {
   return cart;
 }
 
+export function readSnapshot(raw) {
+  let data;
+  try { data = JSON.parse(raw) || {}; }
+  catch { data = {}; }
+  const likes = new Set(Array.isArray(data.saved) ? data.saved : []);
+  const saved = pieces.map(p => p.id).filter(id => likes.has(id));
+  const orders = [];
+  for (const order of Array.isArray(data.orders) ? data.orders : []) {
+    if (!Number.isSafeInteger(order?.id) || order.id <= 0 || order.id >= 8640000000000000 ||
+        typeof order.method !== 'string' || !Object.hasOwn(deliveryFees, order.method)) continue;
+    const cart = restoreCart(order.cart);
+    if (Object.keys(cart).length) orders.push({ id: order.id, method: order.method, cart });
+    if (orders.length === 20) break;
+  }
+  return { cart: restoreCart(data.cart), saved, orders };
+}
+
 export function quote(cart, method = 'standard') {
   const entries = Object.entries(restoreCart(cart));
   const lines = entries.map(([id, count]) => ({ ...byId.get(id), count }));
