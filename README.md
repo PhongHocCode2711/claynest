@@ -13,6 +13,17 @@ A mobile-friendly shop for a fictional ceramic studio. Browse nine pieces, compa
 3. Try express delivery or store pickup. The order total updates as you switch.
 4. Use fictional contact details and confirm the demo order. Reload the page, then open **Đơn hàng** to find the receipt.
 
+### Check the free delivery threshold
+
+Start with an empty cart and compare these two baskets. All amounts are in VND and include the selected delivery fee in the last three columns.
+
+| Basket | Subtotal | Standard | Express | Pickup |
+| --- | ---: | ---: | ---: | ---: |
+| 4 × Cốc Rêu | 740,000 | 770,000 | 795,000 | 740,000 |
+| 1 × Bình Nắng, 1 × Cốc Rêu, 1 × Bát Phù Sa | 750,000 | 750,000 | 805,000 | 750,000 |
+
+The second basket costs 10,000 more in goods but 20,000 less with standard delivery. At exactly 750,000 the [pricing function](catalog.js) waives the 30,000 standard fee. Express still adds 55,000. Switch between the three methods at checkout to see the total change without submitting an order.
+
 ## How it works
 
 - [catalog.js](catalog.js) defines the catalog, text normalization, stock caps and delivery rules. All prices are integer VND. The cart and checkout call the same pricing function.
