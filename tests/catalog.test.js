@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { quote, freeThreshold, restoreCart, selectPieces, pieces, readSnapshot } from '../catalog.js';
+import { quote, freeThreshold, restoreCart, selectPieces, pieces, readSnapshot, orderNumber } from '../catalog.js';
 
 test('Vietnamese search ignores tone marks and translates đ', () => {
   assert.deepEqual(selectPieces({ query: '  DIA song ' }).map(p => p.id), ['song']);
@@ -47,4 +47,11 @@ test('clearing storage or sending malformed JSON leaves a usable empty shop', ()
   for (const raw of [null, '{', 'false', '[]']) {
     assert.deepEqual(readSnapshot(raw), { cart: {}, saved: [], orders: [] });
   }
+});
+
+test('old and new receipts keep their identifiers after reloading the store', () => {
+  const original = { id: 123, method: 'pickup', cart: { reu: 1 } };
+  const current = { ...original, id: 456, prefix: 'CN' };
+  const { orders } = readSnapshot(JSON.stringify({ orders: [current, original] }));
+  assert.deepEqual(orders.map(orderNumber), ['CN-456', 'NEP-123']);
 });

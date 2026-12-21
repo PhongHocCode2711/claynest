@@ -1,4 +1,4 @@
-import { byId, pieces, selectPieces, quote, freeThreshold, readSnapshot } from './catalog.js';
+import { byId, pieces, selectPieces, quote, freeThreshold, readSnapshot, orderNumber } from './catalog.js';
 
 const $ = selector => document.querySelector(selector);
 const panel = $('#panel');
@@ -236,13 +236,13 @@ panel.addEventListener('submit', event => {
   changeStore(cartChanged => {
     if (cartChanged || !form.isConnected || !panel.open || !quote(cart).count) return;
     // Keep the receipt only. Contact fields stay in the form.
-    const order = { id: Date.now(), method: form.elements.method.value, cart };
+    const order = { id: Date.now(), prefix: 'CN', method: form.elements.method.value, cart };
     orders.unshift(order);
     orders.splice(20);
     cart = {};
     const persisted = save();
     show('Đã tạo đơn thử', `<div class="empty success">${icon('check')}
-      <p>Đơn NEP-${order.id} · ${money(quote(order.cart, order.method).total)}</p>
+      <p>Đơn ${orderNumber(order)} · ${money(quote(order.cart, order.method).total)}</p>
       <p>${persisted ? 'Bạn có thể xem lại đơn trên trình duyệt này.' : 'Đơn chỉ hiển thị trong lần mở này.'} Không có giao dịch thật.</p>
       <button class="primary" data-action="orders">Xem đơn hàng</button></div>`);
   });
@@ -253,7 +253,7 @@ function showOrders() {
     orders.map(order => {
       const bill = quote(order.cart, order.method);
       return `<article class="receipt">
-        <strong>NEP-${order.id}</strong><p class="muted">${new Date(order.id).toLocaleString('vi-VN')} · ${delivery[order.method]}</p>
+        <strong>${orderNumber(order)}</strong><p class="muted">${new Date(order.id).toLocaleString('vi-VN')} · ${delivery[order.method]}</p>
         ${bill.lines.map(p => `<p class="row"><span>${p.name} × ${p.count}</span>${money(p.price * p.count)}</p>`).join('')}
         <p class="row">Phí vận chuyển <span>${money(bill.fee)}</span></p>
         <p class="row total">Tổng cộng <strong>${money(bill.total)}</strong></p></article>`;
@@ -285,11 +285,11 @@ function handleAction(button) {
   switch (action) {
     case 'close': panel.close(); break;
     case 'menu':
-      show('Nếp', '<div class="menu-list"><button data-action="browse">Bộ sưu tập</button><button data-action="about">Về Nếp</button><button data-action="orders">Đơn hàng</button></div>');
+      show('ClayNest', '<div class="menu-list"><button data-action="browse">Bộ sưu tập</button><button data-action="about">Về ClayNest</button><button data-action="orders">Đơn hàng</button></div>');
       break;
     case 'about':
-      show('Về Nếp', `<img class="story" alt="" src="assets/morning.webp">
-        <p>Từ chiếc bát trên mâm cơm đến bình hoa trên bậu cửa, Nếp gom những món gốm nhỏ làm nên nếp nhà.</p>
+      show('Về ClayNest', `<img class="story" alt="" src="assets/morning.webp">
+        <p>Từ chiếc bát trên mâm cơm đến bình hoa trên bậu cửa, ClayNest chọn những món gốm thủ công dùng hằng ngày.</p>
         <p class="notice">Đây là cửa hàng mẫu. Hình ảnh dùng để minh họa. Giỏ hàng và đơn thử chỉ có trên trình duyệt của bạn.</p>
         <button data-action="browse" class="primary">Khám phá gốm</button>`);
       break;

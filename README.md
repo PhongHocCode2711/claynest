@@ -1,14 +1,14 @@
-# Nếp · Vietnamese ceramics storefront
+# ClayNest · Vietnamese ceramics storefront
 
 A mobile-friendly shop for a fictional ceramic studio. Browse nine pieces, compare glazes and prices, and try the complete ordering flow in Vietnamese.
 
-[Open the shop](https://phonghoccode2711.github.io/nep-ceramics/) · [Mobile preview](mobile.webp) · [Catalog and pricing logic](catalog.js) · [Tests](tests/catalog.test.js)
+[Open the shop](https://phonghoccode2711.github.io/claynest/) · [Mobile preview](mobile.webp) · [Catalog and pricing logic](catalog.js) · [Tests](tests/catalog.test.js)
 
-![Nếp homepage with a sunlit collection of Vietnamese pottery](preview.webp)
+![ClayNest homepage with a sunlit collection of Vietnamese pottery](preview.webp)
 
 ## Try an order
 
-1. Search for `dia song` to find **Đĩa Sóng** without entering Vietnamese diacritics. Tap the heart to save it.
+1. Search for `binh nang` to find **Bình Nắng** without entering Vietnamese diacritics. Tap the heart to save it.
 2. Add two **Bình Nắng** vases. Standard shipping becomes free at 750,000 VND.
 3. Try express delivery or store pickup. The order total updates as you switch.
 4. Use fictional contact details and confirm the demo order. Reload the page, then open **Đơn hàng** to find the receipt.

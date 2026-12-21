@@ -88,10 +88,19 @@ export function readSnapshot(raw) {
     if (!Number.isSafeInteger(order?.id) || order.id <= 0 || order.id >= 8640000000000000 ||
         typeof order.method !== 'string' || !Object.hasOwn(deliveryFees, order.method)) continue;
     const cart = restoreCart(order.cart);
-    if (Object.keys(cart).length) orders.push({ id: order.id, method: order.method, cart });
+    if (Object.keys(cart).length) {
+      const receipt = { id: order.id, method: order.method, cart };
+      if (order.prefix === 'CN') receipt.prefix = 'CN';
+      orders.push(receipt);
+    }
     if (orders.length === 20) break;
   }
   return { cart: restoreCart(data.cart), saved, orders };
+}
+
+// Receipts saved before the rename keep their original reference numbers.
+export function orderNumber(order) {
+  return (order.prefix === 'CN' ? 'CN-' : 'NEP-') + order.id;
 }
 
 export function quote(cart, method = 'standard') {

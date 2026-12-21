@@ -169,6 +169,12 @@ form input:not([type="radio"]) { padding: 12px; border: 1px solid var(--line); b
   .stepper { gap: 0 }
   #buy .primary { font-size: .91rem }
 }
+@media (max-width: 370px) {
+  .brand { font-size: 1.4rem }
+  .brand img { width: 26px }
+  .tools .icon-button { width: 37px }
+  .bag { padding-inline: 4px }
+}
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important }
 }
